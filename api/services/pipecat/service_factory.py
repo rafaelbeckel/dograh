@@ -39,6 +39,7 @@ from api.services.configuration.registry import (
     ATLASCLOUD_API_BASE_URL,
     ELEVENLABS_DIALOGUE_TTS_MODEL_PATTERN,
     HOPPER_API_BASE_URL,
+    MOSS_API_BASE_URL,
     REGISTRY,
     BaseSTTConfiguration,
     ServiceProviders,
@@ -1608,6 +1609,16 @@ def create_llm_service_from_provider(
             base_url=HOPPER_API_BASE_URL,
             settings=OpenAILLMSettings(model=model, **sampling_settings),
         )
+    elif provider == ServiceProviders.MOSS.value:
+        if not project_id:
+            raise HTTPException(status_code=400, detail="Moss needs a project ID")
+        # Moss reads the project ID and key as one bearer token, joined by a colon.
+        return OpenAILLMService(
+            enable_direct_mode=enable_direct_mode,
+            api_key=f"{project_id}:{api_key}",
+            base_url=MOSS_API_BASE_URL,
+            settings=OpenAILLMSettings(model=model, **sampling_settings),
+        )
     elif provider == ServiceProviders.OPENROUTER.value:
         kwargs = {}
         if base_url:
@@ -2139,6 +2150,8 @@ def _create_single_llm_service(
         kwargs["project_id"] = user_config.llm.project_id
         kwargs["location"] = user_config.llm.location
         kwargs["credentials"] = user_config.llm.credentials
+    elif provider == ServiceProviders.MOSS.value:
+        kwargs["project_id"] = user_config.llm.project_id
     elif provider == ServiceProviders.MINIMAX.value:
         kwargs["base_url"] = user_config.llm.base_url
     elif provider == ServiceProviders.SARVAM.value:

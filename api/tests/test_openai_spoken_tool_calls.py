@@ -463,6 +463,7 @@ async def test_stale_response_cannot_recover(change):
         ("openai", "gpt-4o"),
         ("atlascloud", "offline"),
         ("hopper", "offline"),
+        ("moss", "offline"),
         ("groq", "offline"),
         ("openrouter", "offline"),
         ("azure", "gpt-4o"),
@@ -479,6 +480,7 @@ async def test_factory_openai_compatible_providers_recover(provider, model):
         "offline-key",
         endpoint="https://example.com",
         base_url="https://example.com/v1",
+        project_id="offline-project",
     )
     service, frames, calls = instrument(service)
     install_stream(service, list("default_api:end_call{}"))

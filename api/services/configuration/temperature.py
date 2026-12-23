@@ -108,6 +108,12 @@ TEMPERATURE_POLICIES: dict[str, dict[str, Any]] = {
         "docs_url": "https://docs.withhopper.com/llm",
         "description": TEMPERATURE_DESCRIPTION + " Limits depend on the hosted model.",
     },
+    "moss": {
+        # Moss passes temperature to the model and documents no bounds. Use the
+        # OpenAI-compatible 0..2 fallback, an application policy like Hopper's.
+        "maximum": 2.0,
+        "docs_url": "https://docs.moss.dev/docs/api-reference/v1/inference/chat-completions",
+    },
     "google": {
         "maximum": 2.0,
         "docs_url": "https://ai.google.dev/api/generate-content#v1beta.GenerationConfig",
