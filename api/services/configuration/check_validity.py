@@ -20,6 +20,7 @@ from api.services.configuration.model_destinations import (
 )
 from api.services.configuration.registry import (
     HOPPER_API_BASE_URL,
+    MOSS_API_BASE_URL,
     ServiceConfig,
     ServiceProviders,
 )
@@ -59,6 +60,7 @@ class UserConfigurationValidator:
             ServiceProviders.OPENAI.value: self._check_openai_api_key,
             ServiceProviders.ATLASCLOUD.value: self._check_openai_api_key,
             ServiceProviders.HOPPER.value: self._check_openai_api_key,
+            ServiceProviders.MOSS.value: self._check_moss_api_key,
             ServiceProviders.DEEPGRAM.value: self._check_deepgram_api_key,
             ServiceProviders.GROQ.value: self._check_groq_api_key,
             ServiceProviders.OPENROUTER.value: self._check_openrouter_api_key,
@@ -317,10 +319,49 @@ class UserConfigurationValidator:
             ServiceProviders.OPENAI.value,
             ServiceProviders.ATLASCLOUD.value,
             ServiceProviders.HOPPER.value,
+            ServiceProviders.MOSS.value,
             ServiceProviders.OPENAI_REALTIME.value,
         ):
             return validator(provider, api_key, service_config)
         return validator(provider, api_key)
+
+    def _check_moss_api_key(
+        self, model: str, api_key: str, service_config: Optional[ServiceConfig] = None
+    ) -> bool:
+        project_id = getattr(service_config, "project_id", None)
+        if not project_id:
+            raise ValueError("Enter the project ID from the Moss portal.")
+        client = openai.OpenAI(
+            api_key=f"{project_id}:{api_key}",
+            base_url=MOSS_API_BASE_URL,
+            **model_http_options(MOSS_API_BASE_URL, probe=True),
+        )
+        # Moss lists models without checking credentials, so a one token reply is
+        # the cheapest request that proves the pair, and the model, are accepted.
+        try:
+            client.chat.completions.create(
+                model=getattr(service_config, "model", None) or "moss/fastlane-1",
+                messages=[{"role": "user", "content": "Hi"}],
+                max_tokens=1,
+            )
+            return True
+        except openai.AuthenticationError:
+            raise ValueError(
+                "Invalid Moss project ID or key. Check both in the Moss portal, "
+                "under Configure → Connect."
+            )
+        except openai.BadRequestError as exc:
+            raise ValueError(f"Moss Inference rejected the request: {exc.message}")
+        except openai.APIConnectionError:
+            raise ValueError(
+                "Could not connect to Moss Inference. Check your network connection "
+                "and try again."
+            )
+        except openai.APIError:
+            raise ValueError(
+                "Moss Inference returned an error while checking the project key. "
+                "Try again in a moment."
+            )
 
     def _check_openai_api_key(
         self, model: str, api_key: str, service_config: Optional[ServiceConfig] = None

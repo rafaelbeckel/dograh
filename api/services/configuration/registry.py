@@ -96,6 +96,7 @@ class ServiceProviders(str, Enum):
     OPENAI = "openai"
     ATLASCLOUD = "atlascloud"
     HOPPER = "hopper"
+    MOSS = "moss"
     DEEPGRAM = "deepgram"
     GROQ = "groq"
     OPENROUTER = "openrouter"
@@ -162,6 +163,7 @@ class BaseServiceConfiguration(BaseModel):
         ServiceProviders.OPENAI,
         ServiceProviders.ATLASCLOUD,
         ServiceProviders.HOPPER,
+        ServiceProviders.MOSS,
         ServiceProviders.DEEPGRAM,
         ServiceProviders.GROQ,
         ServiceProviders.OPENROUTER,
@@ -426,6 +428,12 @@ HOPPER_PROVIDER = Provider(
     "Hopper",
     provider_docs_url="https://docs.withhopper.com",
 )
+MOSS_PROVIDER = Provider(
+    "moss",
+    "Moss",
+    description="Moss Inference, an OpenAI-compatible API for real-time agents.",
+    provider_docs_url="https://docs.moss.dev/docs/inference/overview",
+)
 GOOGLE_PROVIDER = Provider("google", "Google")
 GROQ_PROVIDER = Provider("groq", "Groq")
 OPENROUTER_PROVIDER = Provider("openrouter", "Open Router")
@@ -523,6 +531,11 @@ HOPPER_MODELS = [
     "gemma-4-31b",
 ]
 
+MOSS_API_BASE_URL = "https://inference.moss.dev/v1"
+MOSS_MODELS = [
+    "moss/fastlane-1",
+]
+
 GROQ_MODELS = [
     "openai/gpt-oss-120b",
 ]
@@ -590,6 +603,28 @@ class HopperLLMConfiguration(BaseChatLLMConfiguration):
         default="gemma-4-31b",
         description="Hopper chat model.",
         json_schema_extra={"examples": HOPPER_MODELS, "allow_custom_input": True},
+    )
+
+
+@register_llm(provider=MOSS_PROVIDER)
+class MossLLMConfiguration(BaseChatLLMConfiguration):
+    temperature: float | None = temperature_field("moss", 0.1)
+    provider: Literal[ServiceProviders.MOSS] = ServiceProviders.MOSS
+    project_id: str = Field(
+        title="Project ID",
+        description="Project ID from the Moss portal, under Configure → Connect.",
+    )
+    api_key: str | list[str] = Field(
+        description="Project key from the Moss portal, under Configure → Connect.",
+        json_schema_extra={
+            "docs_url": "https://portal.usemoss.dev",
+            "docs_label": "Create a key",
+        },
+    )
+    model: str = Field(
+        default="moss/fastlane-1",
+        description="Moss chat model.",
+        json_schema_extra={"examples": MOSS_MODELS, "allow_custom_input": True},
     )
 
 
@@ -1240,6 +1275,7 @@ LLMConfig = Annotated[
         OpenAILLMService,
         AtlasCloudLLMService,
         HopperLLMConfiguration,
+        MossLLMConfiguration,
         GoogleVertexLLMConfiguration,
         GroqLLMService,
         OpenRouterLLMConfiguration,
